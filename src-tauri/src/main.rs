@@ -1,6 +1,9 @@
 // Prevents additional console window on Windows in release
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod api_profile;
+use api_profile::{ApiProfile, ApiProfileConfig};
+
 use serde::{Deserialize, Serialize};
 use std::process::Command;
 
