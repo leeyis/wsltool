@@ -12,20 +12,16 @@ pub struct WslConfigManager;
 impl WslConfigManager {
     /// 将配置写入WSL的 ~/.wslproxy_config 文件
     pub fn write_config(distro: &str, profile: &ApiProfile) -> Result<()> {
-        let config_content = format!(
-            r#"# WSLProxy API Configuration - DO NOT EDIT MANUALLY
-export ANTHROPIC_BASE_URL="{}"
-export ANTHROPIC_AUTH_TOKEN="{}"
-"#,
-            profile.base_url, profile.auth_token
-        );
-
-        // 使用wsl命令写入配置文件
+        // 使用heredoc语法，避免转义问题
+        // 注意：heredoc使用单引号EOF，内容会被当作字面量，不会进行bash变量替换
         let command = format!(
-            "echo '{}' > ~/.wslproxy_config && chmod 600 ~/.wslproxy_config",
-            config_content.replace('\\', "\\\\")
-                .replace('"', "\\\"")
-                .replace('$', "\\$")
+            "cat > ~/.wslproxy_config << 'EOF'\n\
+            # WSLProxy API Configuration - DO NOT EDIT MANUALLY\n\
+            export ANTHROPIC_BASE_URL=\"{}\"\n\
+            export ANTHROPIC_AUTH_TOKEN=\"{}\"\n\
+            EOF\n\
+            chmod 600 ~/.wslproxy_config",
+            profile.base_url, profile.auth_token
         );
 
         Self::execute_wsl_command(distro, &command)?;
@@ -70,17 +66,33 @@ fi
 
     /// 验证配置是否在WSL中生效
     pub fn verify_config(distro: &str, profile: &ApiProfile) -> Result<ConfigVerification> {
-        // 检查ANTHROPIC_BASE_URL
-        let base_url_cmd = "echo $ANTHROPIC_BASE_URL";
-        let current_base_url = Self::execute_wsl_command(distro, base_url_cmd)?
-            .trim()
-            .to_string();
+        // 直接读取配置文件，而不是检查环境变量（环境变量需要重新打开终端才生效）
+        let read_cmd = "cat ~/.wslproxy_config 2>/dev/null || echo ''";
+        let config_content = Self::execute_wsl_command(distro, read_cmd)?;
 
-        // 检查ANTHROPIC_AUTH_TOKEN（只检查前缀）
-        let token_cmd = "echo $ANTHROPIC_AUTH_TOKEN";
-        let current_token = Self::execute_wsl_command(distro, token_cmd)?
-            .trim()
-            .to_string();
+        // 从配置文件中提取 ANTHROPIC_BASE_URL
+        let current_base_url = config_content
+            .lines()
+            .find(|line| line.starts_with("export ANTHROPIC_BASE_URL="))
+            .and_then(|line| {
+                line.strip_prefix("export ANTHROPIC_BASE_URL=")
+                    .and_then(|s| s.strip_prefix('"'))
+                    .and_then(|s| s.strip_suffix('"'))
+            })
+            .map(|s| s.to_string())
+            .unwrap_or_default();
+
+        // 从配置文件中提取 ANTHROPIC_AUTH_TOKEN（只检查前缀）
+        let current_token = config_content
+            .lines()
+            .find(|line| line.starts_with("export ANTHROPIC_AUTH_TOKEN="))
+            .and_then(|line| {
+                line.strip_prefix("export ANTHROPIC_AUTH_TOKEN=")
+                    .and_then(|s| s.strip_prefix('"'))
+                    .and_then(|s| s.strip_suffix('"'))
+            })
+            .map(|s| s.to_string())
+            .unwrap_or_default();
 
         let token_prefix = if profile.auth_token.len() > 8 {
             &profile.auth_token[..8]

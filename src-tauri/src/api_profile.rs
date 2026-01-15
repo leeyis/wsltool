@@ -12,7 +12,7 @@ pub struct ApiProfile {
     pub last_used: Option<DateTime<Utc>>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ApiProfileConfig {
     pub profiles: Vec<ApiProfile>,
     pub active_profile_id: Option<Uuid>,

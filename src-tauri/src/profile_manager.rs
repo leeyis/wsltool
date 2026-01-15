@@ -119,6 +119,7 @@ impl ProfileManager {
     }
 
     /// 获取当前激活的配置
+    #[allow(dead_code)]
     pub fn get_active_profile(&self) -> Option<&ApiProfile> {
         self.config.active_profile_id.and_then(|id| {
             self.config.profiles.iter().find(|p| p.id == id)
@@ -126,6 +127,7 @@ impl ProfileManager {
     }
 
     /// 设置WSL发行版
+    #[allow(dead_code)]
     pub fn set_wsl_distro(&mut self, distro: String) -> Result<()> {
         self.config.wsl_distro = Some(distro);
         self.save()?;

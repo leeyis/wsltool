@@ -64,18 +64,6 @@ function setupEventListeners() {
         refreshBtn.addEventListener('click', loadDistroList);
     }
 
-    // 点击对话框外部关闭
-    const modal = document.getElementById('profile-modal');
-    if (modal) {
-        modal.removeEventListener('click', handleModalOutsideClick);
-        modal.addEventListener('click', handleModalOutsideClick);
-    }
-}
-
-function handleModalOutsideClick(e) {
-    if (e.target.id === 'profile-modal') {
-        hideProfileDialog();
-    }
 }
 
 function handleDistroChange(e) {
@@ -112,11 +100,17 @@ async function loadDistroList() {
                 const option = document.createElement('option');
                 option.value = distro;
                 option.textContent = distro;
-                if (distro === apiConfigState.selectedDistro || distro === currentValue) {
-                    option.selected = true;
-                }
                 select.appendChild(option);
             });
+
+            // 自动选择第一个发行版，或者保持当前选择
+            if (currentValue && distros.includes(currentValue)) {
+                select.value = currentValue;
+                apiConfigState.selectedDistro = currentValue;
+            } else if (distros.length > 0) {
+                select.value = distros[0];
+                apiConfigState.selectedDistro = distros[0];
+            }
         }
     } catch (error) {
         console.error('加载WSL发行版失败:', error);
@@ -216,9 +210,19 @@ function showProfileDialog(profile = null) {
 
     if (profile) {
         title.textContent = '编辑配置方案';
-        document.getElementById('profile-name').value = profile.name;
-        document.getElementById('profile-base-url').value = profile.base_url;
-        document.getElementById('profile-token').value = profile.auth_token;
+        document.getElementById('profile-name').value = profile.name || '';
+        document.getElementById('profile-base-url').value = profile.base_url || '';
+        document.getElementById('profile-token').value = profile.auth_token || '';
+
+        // 尝试匹配预设值，如果匹配则设置为对应的预设，否则设置为"自定义"
+        const presetSelect = document.getElementById('profile-base-url-preset');
+        const presetOptions = Array.from(presetSelect.options).map(opt => opt.value);
+        if (presetOptions.includes(profile.base_url)) {
+            presetSelect.value = profile.base_url;
+        } else {
+            presetSelect.value = '';
+        }
+
         apiConfigState.editingProfileId = profile.id;
     } else {
         title.textContent = '添加配置方案';
