@@ -177,6 +177,14 @@ function renderCurrentProfile() {
 
     apiConfigState.currentTokenVisible = false;
 
+    // 构建 default_model 显示部分（如果有值）
+    const defaultModelSection = activeProfile.default_model ? `
+        <div class="profile-detail">
+            <div class="profile-detail-label">默认模型</div>
+            <div class="profile-detail-value"><code>${escapeHtml(activeProfile.default_model)}</code></div>
+        </div>
+    ` : '';
+
     card.innerHTML = `
         <h4 style="margin-top: 0; color: var(--success-color);">${escapeHtml(activeProfile.name)}</h4>
 
@@ -192,6 +200,8 @@ function renderCurrentProfile() {
                 <button class="btn-action" onclick="toggleCurrentToken()" style="margin-left: 10px;">显示</button>
             </div>
         </div>
+
+        ${defaultModelSection}
 
         <div style="margin-top: 20px; display: flex; gap: 10px;">
             <button class="btn btn-primary" onclick="copyConfig()">复制配置</button>
@@ -213,6 +223,7 @@ function showProfileDialog(profile = null) {
         document.getElementById('profile-name').value = profile.name || '';
         document.getElementById('profile-base-url').value = profile.base_url || '';
         document.getElementById('profile-token').value = profile.auth_token || '';
+        document.getElementById('profile-default-model').value = profile.default_model || '';
 
         // 尝试匹配预设值，如果匹配则设置为对应的预设，否则设置为"自定义"
         const presetSelect = document.getElementById('profile-base-url-preset');
@@ -250,6 +261,7 @@ async function handleProfileSubmit(e) {
     const name = document.getElementById('profile-name').value.trim();
     const base_url = document.getElementById('profile-base-url').value.trim();
     const auth_token = document.getElementById('profile-token').value.trim();
+    const default_model = document.getElementById('profile-default-model').value.trim();
 
     if (!name || !base_url || !auth_token) {
         showStatus('请填写所有必填字段', 'error');
@@ -262,6 +274,7 @@ async function handleProfileSubmit(e) {
             name,
             base_url,
             auth_token,
+            default_model: default_model || null,
             created_at: new Date().toISOString(),
             last_used: null
         };
@@ -355,7 +368,12 @@ function copyConfig() {
         return;
     }
 
-    const config = `export ANTHROPIC_BASE_URL="${activeProfile.base_url}"\nexport ANTHROPIC_AUTH_TOKEN="${activeProfile.auth_token}"`;
+    let config = `export ANTHROPIC_BASE_URL="${activeProfile.base_url}"\nexport ANTHROPIC_AUTH_TOKEN="${activeProfile.auth_token}"`;
+
+    // 如果有 default_model，添加到配置中
+    if (activeProfile.default_model) {
+        config += `\nexport ANTHROPIC_MODEL="${activeProfile.default_model}"`;
+    }
 
     navigator.clipboard.writeText(config).then(() => {
         showStatus('配置已复制到剪贴板', 'success');

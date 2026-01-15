@@ -8,6 +8,8 @@ pub struct ApiProfile {
     pub name: String,
     pub base_url: String,
     pub auth_token: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_model: Option<String>,
     pub created_at: DateTime<Utc>,
     pub last_used: Option<DateTime<Utc>>,
 }
@@ -30,12 +32,13 @@ impl Default for ApiProfileConfig {
 }
 
 impl ApiProfile {
-    pub fn new(name: String, base_url: String, auth_token: String) -> Self {
+    pub fn new(name: String, base_url: String, auth_token: String, default_model: Option<String>) -> Self {
         Self {
             id: Uuid::new_v4(),
             name,
             base_url,
             auth_token,
+            default_model,
             created_at: Utc::now(),
             last_used: None,
         }

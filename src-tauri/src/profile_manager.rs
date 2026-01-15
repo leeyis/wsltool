@@ -59,8 +59,8 @@ impl ProfileManager {
     }
 
     /// 添加新配置
-    pub fn add_profile(&mut self, name: String, base_url: String, auth_token: String) -> Result<Uuid> {
-        let profile = ApiProfile::new(name, base_url, auth_token);
+    pub fn add_profile(&mut self, name: String, base_url: String, auth_token: String, default_model: Option<String>) -> Result<Uuid> {
+        let profile = ApiProfile::new(name, base_url, auth_token, default_model);
         let id = profile.id;
         self.config.profiles.push(profile);
         self.save()?;
@@ -68,7 +68,7 @@ impl ProfileManager {
     }
 
     /// 更新配置
-    pub fn update_profile(&mut self, id: Uuid, name: String, base_url: String, auth_token: String) -> Result<()> {
+    pub fn update_profile(&mut self, id: Uuid, name: String, base_url: String, auth_token: String, default_model: Option<String>) -> Result<()> {
         let profile = self.config.profiles.iter_mut()
             .find(|p| p.id == id)
             .context("配置不存在")?;
@@ -76,6 +76,7 @@ impl ProfileManager {
         profile.name = name;
         profile.base_url = base_url;
         profile.auth_token = auth_token;
+        profile.default_model = default_model;
         self.save()?;
         Ok(())
     }

@@ -14,14 +14,24 @@ impl WslConfigManager {
     pub fn write_config(distro: &str, profile: &ApiProfile) -> Result<()> {
         // 使用heredoc语法，避免转义问题
         // 注意：heredoc使用单引号EOF，内容会被当作字面量，不会进行bash变量替换
-        let command = format!(
-            "cat > ~/.wslproxy_config << 'EOF'\n\
-            # WSLProxy API Configuration - DO NOT EDIT MANUALLY\n\
+
+        // 基础配置
+        let mut config_content = format!(
+            "# WSLProxy API Configuration - DO NOT EDIT MANUALLY\n\
             export ANTHROPIC_BASE_URL=\"{}\"\n\
-            export ANTHROPIC_AUTH_TOKEN=\"{}\"\n\
-            EOF\n\
-            chmod 600 ~/.wslproxy_config",
+            export ANTHROPIC_AUTH_TOKEN=\"{}\"",
             profile.base_url, profile.auth_token
+        );
+
+        // 如果有 default_model，添加 ANTHROPIC_MODEL
+        if let Some(ref model) = profile.default_model {
+            config_content.push_str(&format!("\nexport ANTHROPIC_MODEL=\"{}\"", model));
+        }
+
+        let command = format!(
+            "cat > ~/.wslproxy_config << 'EOF'\n{}\nEOF\n\
+            chmod 600 ~/.wslproxy_config",
+            config_content
         );
 
         Self::execute_wsl_command(distro, &command)?;

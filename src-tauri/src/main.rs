@@ -327,12 +327,23 @@ async fn save_api_profile(profile: ApiProfile) -> Result<String, String> {
     // 检查是新增还是更新
     if manager.get_config().profiles.iter().any(|p| p.id == profile.id) {
         // 更新现有配置
-        manager.update_profile(profile.id, profile.name, profile.base_url, profile.auth_token)
+        manager.update_profile(
+            profile.id,
+            profile.name,
+            profile.base_url,
+            profile.auth_token,
+            profile.default_model
+        )
             .map_err(|e| e.to_string())?;
         Ok(profile.id.to_string())
     } else {
         // 添加新配置
-        manager.add_profile(profile.name, profile.base_url, profile.auth_token)
+        manager.add_profile(
+            profile.name,
+            profile.base_url,
+            profile.auth_token,
+            profile.default_model
+        )
             .map(|id| id.to_string())
             .map_err(|e| e.to_string())
     }
