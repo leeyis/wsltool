@@ -275,6 +275,119 @@ select:focus {
     box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
 }
 
+/* 标签页导航 */
+.tabs-nav {
+    display: flex;
+    gap: 1rem;
+    border-bottom: 2px solid var(--border-color);
+    margin-bottom: 20px;
+    padding-bottom: 0;
+}
+
+.tab-button {
+    padding: 12px 24px;
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--secondary-color);
+    transition: all 0.2s;
+    margin-bottom: -2px;
+}
+
+.tab-button:hover {
+    color: var(--primary-color);
+    background: var(--bg-color);
+    border-radius: 8px 8px 0 0;
+}
+
+.tab-button.active {
+    color: var(--primary-color);
+    border-bottom-color: var(--primary-color);
+    font-weight: 600;
+}
+
+/* 标签页内容 */
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+    animation: fadeIn 0.3s;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 代理表单 */
+.proxy-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* 配置显示 */
+.config-display {
+    background: var(--bg-color);
+    padding: 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+}
+
+.config-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.config-item:last-child {
+    border-bottom: none;
+}
+
+.config-item .label {
+    font-weight: 600;
+    color: var(--secondary-color);
+}
+
+.config-item .value {
+    font-family: 'Courier New', monospace;
+    color: var(--primary-color);
+    font-weight: 500;
+}
+
+.config-item .value.empty {
+    color: var(--secondary-color);
+    font-style: italic;
+}
+
+/* 文本输入框 */
+input[type="text"] {
+    padding: 10px 12px;
+    border: 2px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 1rem;
+    transition: border-color 0.3s;
+    font-family: inherit;
+}
+
+input[type="text"]:focus {
+    outline: none;
+    border-color: var(--primary-color);
+}
+
 /* 响应式 */
 @media (max-width: 768px) {
     .form-row {
@@ -293,5 +406,22 @@ select:focus {
 
     .action-buttons button {
         flex: 1;
+    }
+
+    .tabs-nav {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .tab-button {
+        border-bottom: 1px solid var(--border-color);
+        border-radius: 0;
+        margin-bottom: 0;
+        padding: 16px 20px;
+    }
+
+    .tab-button.active {
+        border-bottom-color: var(--primary-color);
+        background: var(--bg-color);
     }
 }

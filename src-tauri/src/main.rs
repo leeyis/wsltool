@@ -16,6 +16,13 @@ struct PortRule {
     enabled: bool,
 }
 
+#[derive(Debug, Serialize, Deserialize, Clone)]
+struct ProxyConfig {
+    http_proxy: Option<String>,
+    https_proxy: Option<String>,
+    exists: bool,
+}
+
 // Windows 常量：CREATE_NO_WINDOW
 #[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x08000000;
@@ -302,6 +309,278 @@ fn is_admin() -> bool {
     }
 }
 
+/// 从export行提取代理值
+fn extract_proxy_value(line: &str) -> Option<String> {
+    // export http_proxy="http://127.0.0.1:7890"
+    // 或 export http_proxy='http://127.0.0.1:7890'
+    // 或 export http_proxy=http://127.0.0.1:7890
+    let parts: Vec<&str> = line.splitn(2, '=').collect();
+    if parts.len() != 2 {
+        return None;
+    }
+
+    let value = parts[1].trim();
+    // 移除引号
+    let value = value.trim_matches('"').trim_matches('\'');
+
+    Some(value.to_string())
+}
+
+/// 获取指定WSL发行版的当前代理配置
+#[tauri::command]
+fn get_proxy_config(distro: String, shell_file: String) -> Result<ProxyConfig, String> {
+    #[cfg(target_os = "windows")]
+    let output = Command::new("wsl")
+        .args(&[
+            "-d",
+            &distro,
+            "-e",
+            "bash",
+            "-c",
+            &format!("cat ~/{} 2>/dev/null || echo 'FILE_NOT_FOUND'", shell_file)
+        ])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| format!("执行命令失败: {}", e))?;
+
+    #[cfg(not(target_os = "windows"))]
+    let output = Command::new("wsl")
+        .args(&[
+            "-d",
+            &distro,
+            "-e",
+            "bash",
+            "-c",
+            &format!("cat ~/{} 2>/dev/null || echo 'FILE_NOT_FOUND'", shell_file)
+        ])
+        .output()
+        .map_err(|e| format!("执行命令失败: {}", e))?;
+
+    if !output.status.success() {
+        return Err("读取配置文件失败".to_string());
+    }
+
+    let content = String::from_utf8_lossy(&output.stdout);
+
+    // 检查文件是否存在
+    if content.contains("FILE_NOT_FOUND") {
+        return Ok(ProxyConfig {
+            http_proxy: None,
+            https_proxy: None,
+            exists: false,
+        });
+    }
+
+    // 解析代理配置
+    let mut http_proxy = None;
+    let mut https_proxy = None;
+
+    for line in content.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("export http_proxy=") || trimmed.starts_with("export HTTP_PROXY=") {
+            http_proxy = extract_proxy_value(trimmed);
+        } else if trimmed.starts_with("export https_proxy=") || trimmed.starts_with("export HTTPS_PROXY=") {
+            https_proxy = extract_proxy_value(trimmed);
+        }
+    }
+
+    Ok(ProxyConfig {
+        http_proxy,
+        https_proxy,
+        exists: true,
+    })
+}
+
+/// 设置代理配置
+#[tauri::command]
+fn set_proxy_config(
+    distro: String,
+    shell_file: String,
+    http_proxy: String,
+    https_proxy: String,
+) -> Result<(), String> {
+    // 先读取原文件内容
+    #[cfg(target_os = "windows")]
+    let read_output = Command::new("wsl")
+        .args(&[
+            "-d",
+            &distro,
+            "-e",
+            "bash",
+            "-c",
+            &format!("cat ~/{} 2>/dev/null || true", shell_file)
+        ])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| format!("读取文件失败: {}", e))?;
+
+    #[cfg(not(target_os = "windows"))]
+    let read_output = Command::new("wsl")
+        .args(&[
+            "-d",
+            &distro,
+            "-e",
+            "bash",
+            "-c",
+            &format!("cat ~/{} 2>/dev/null || true", shell_file)
+        ])
+        .output()
+        .map_err(|e| format!("读取文件失败: {}", e))?;
+
+    let content = if read_output.status.success() {
+        String::from_utf8_lossy(&read_output.stdout).to_string()
+    } else {
+        String::new()
+    };
+
+    // 移除旧的代理配置行
+    let mut lines: Vec<String> = content
+        .lines()
+        .filter(|line| {
+            let trimmed = line.trim();
+            !trimmed.starts_with("export http_proxy=")
+                && !trimmed.starts_with("export HTTP_PROXY=")
+                && !trimmed.starts_with("export https_proxy=")
+                && !trimmed.starts_with("export HTTPS_PROXY=")
+                && !trimmed.contains("WSL Proxy Configuration - Set by WSLProxy")
+        })
+        .map(|s| s.to_string())
+        .collect();
+
+    // 添加新的代理配置
+    lines.push(String::new()); // 空行分隔
+    lines.push("# WSL Proxy Configuration - Set by WSLProxy".to_string());
+    lines.push(format!("export http_proxy=\"{}\"", http_proxy));
+    lines.push(format!("export https_proxy=\"{}\"", https_proxy));
+
+    // 写回文件
+    let new_content = lines.join("\n");
+
+    #[cfg(target_os = "windows")]
+    let write_output = Command::new("wsl")
+        .args(&[
+            "-d",
+            &distro,
+            "-e",
+            "bash",
+            "-c",
+            &format!("cat > ~/{} << 'EOF'\n{}\nEOF", shell_file, new_content)
+        ])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| format!("写入文件失败: {}", e))?;
+
+    #[cfg(not(target_os = "windows"))]
+    let write_output = Command::new("wsl")
+        .args(&[
+            "-d",
+            &distro,
+            "-e",
+            "bash",
+            "-c",
+            &format!("cat > ~/{} << 'EOF'\n{}\nEOF", shell_file, new_content)
+        ])
+        .output()
+        .map_err(|e| format!("写入文件失败: {}", e))?;
+
+    if !write_output.status.success() {
+        let error = String::from_utf8_lossy(&write_output.stderr);
+        return Err(format!("写入配置失败: {}", error));
+    }
+
+    Ok(())
+}
+
+/// 移除代理配置
+#[tauri::command]
+fn remove_proxy_config(distro: String, shell_file: String) -> Result<(), String> {
+    // 读取文件
+    #[cfg(target_os = "windows")]
+    let read_output = Command::new("wsl")
+        .args(&[
+            "-d",
+            &distro,
+            "-e",
+            "bash",
+            "-c",
+            &format!("cat ~/{} 2>/dev/null || true", shell_file)
+        ])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| format!("读取文件失败: {}", e))?;
+
+    #[cfg(not(target_os = "windows"))]
+    let read_output = Command::new("wsl")
+        .args(&[
+            "-d",
+            &distro,
+            "-e",
+            "bash",
+            "-c",
+            &format!("cat ~/{} 2>/dev/null || true", shell_file)
+        ])
+        .output()
+        .map_err(|e| format!("读取文件失败: {}", e))?;
+
+    if !read_output.status.success() {
+        return Err("读取配置文件失败".to_string());
+    }
+
+    let content = String::from_utf8_lossy(&read_output.stdout);
+
+    // 移除代理配置行
+    let lines: Vec<String> = content
+        .lines()
+        .filter(|line| {
+            let trimmed = line.trim();
+            // 移除代理配置和相关的注释行
+            !trimmed.starts_with("export http_proxy=")
+                && !trimmed.starts_with("export HTTP_PROXY=")
+                && !trimmed.starts_with("export https_proxy=")
+                && !trimmed.starts_with("export HTTPS_PROXY=")
+                && !trimmed.contains("WSL Proxy Configuration - Set by WSLProxy")
+        })
+        .map(|s| s.to_string())
+        .collect();
+
+    // 写回文件
+    let new_content = lines.join("\n");
+
+    #[cfg(target_os = "windows")]
+    let write_output = Command::new("wsl")
+        .args(&[
+            "-d",
+            &distro,
+            "-e",
+            "bash",
+            "-c",
+            &format!("cat > ~/{} << 'EOF'\n{}\nEOF", shell_file, new_content)
+        ])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| format!("写入文件失败: {}", e))?;
+
+    #[cfg(not(target_os = "windows"))]
+    let write_output = Command::new("wsl")
+        .args(&[
+            "-d",
+            &distro,
+            "-e",
+            "bash",
+            "-c",
+            &format!("cat > ~/{} << 'EOF'\n{}\nEOF", shell_file, new_content)
+        ])
+        .output()
+        .map_err(|e| format!("写入文件失败: {}", e))?;
+
+    if !write_output.status.success() {
+        let error = String::from_utf8_lossy(&write_output.stderr);
+        return Err(format!("移除配置失败: {}", error));
+    }
+
+    Ok(())
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
@@ -313,6 +592,9 @@ fn main() {
             delete_port_rule,
             clear_all_rules,
             is_admin,
+            get_proxy_config,
+            set_proxy_config,
+            remove_proxy_config,
         ])
         .run(tauri::generate_context!())
         .expect("运行 Tauri 应用时出错");
