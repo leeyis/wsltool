@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WSLProxy - WSL端口映射管理</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <header class="header">
+            <h1>🚀 WSLProxy</h1>
+            <p class="subtitle">WSL 端口映射管理工具</p>
+        </header>
+
+        <!-- 管理员权限提示 -->
+        <div id="adminWarning" class="warning" style="display: none;">
+            ⚠️ 需要管理员权限才能管理端口转发规则，请以管理员身份运行本程序
+        </div>
+
+        <!-- WSL 信息区 -->
+        <section class="section">
+            <h2>WSL 信息</h2>
+            <div class="wsl-info">
+                <div class="form-group">
+                    <label for="distroSelect">选择发行版：</label>
+                    <select id="distroSelect">
+                        <option value="">加载中...</option>
+                    </select>
+                    <button id="refreshDistro" class="btn btn-secondary">刷新</button>
+                </div>
+                <div class="info-display">
+                    <span class="label">IP 地址：</span>
+                    <span id="wslIp" class="value">--</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 添加规则区 -->
+        <section class="section">
+            <h2>添加端口转发规则</h2>
+            <div class="add-rule-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="listenPort">Windows端口：</label>
+                        <input type="number" id="listenPort" placeholder="8080" min="1" max="65535">
+                    </div>
+                    <div class="form-group">
+                        <label for="connectPort">WSL端口：</label>
+                        <input type="number" id="connectPort" placeholder="8080" min="1" max="65535">
+                    </div>
+                    <div class="form-group">
+                        <button id="addRule" class="btn btn-primary">添加规则</button>
+                    </div>
+                </div>
+                <div class="form-hint">
+                    提示：将自动使用当前选中发行版的 IP 地址
+                </div>
+            </div>
+        </section>
+
+        <!-- 端口转发规则列表 -->
+        <section class="section">
+            <div class="section-header">
+                <h2>端口转发规则</h2>
+                <div class="action-buttons">
+                    <button id="refreshRules" class="btn btn-secondary">刷新列表</button>
+                    <button id="clearAll" class="btn btn-danger">清除全部</button>
+                </div>
+            </div>
+
+            <div class="rules-container">
+                <table class="rules-table">
+                    <thead>
+                        <tr>
+                            <th>Windows端口</th>
+                            <th>目标地址</th>
+                            <th>目标端口</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rulesTableBody">
+                        <tr class="empty-state">
+                            <td colspan="4">暂无端口转发规则</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 状态栏 -->
+        <footer class="status-bar">
+            <span id="statusText">就绪</span>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# Build artifacts
+target/
+dist/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Tauri
+src-tauri/target/
+src-tauri/WixTools/
+
+# Node (if using npm for frontend)
+node_modules/
+package-lock.json
