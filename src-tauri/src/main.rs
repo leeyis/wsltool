@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod api_profile;
+mod profile_manager;
 use api_profile::{ApiProfile, ApiProfileConfig};
 
 use serde::{Deserialize, Serialize};
