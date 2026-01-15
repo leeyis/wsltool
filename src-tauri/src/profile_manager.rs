@@ -98,9 +98,10 @@ impl ProfileManager {
 
     /// 激活配置
     pub fn activate_profile(&mut self, id: Uuid) -> Result<&ApiProfile> {
-        let profile = self.config.profiles.iter()
-            .find(|p| p.id == id)
-            .context("配置不存在")?;
+        // 检查配置是否存在
+        if !self.config.profiles.iter().any(|p| p.id == id) {
+            anyhow::bail!("配置不存在");
+        }
 
         // 更新最后使用时间
         let profile = self.config.profiles.iter_mut()
