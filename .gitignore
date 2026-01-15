@@ -23,3 +23,6 @@ src-tauri/WixTools/
 # Node (if using npm for frontend)
 node_modules/
 package-lock.json
+
+# Git worktrees
+.worktrees/
