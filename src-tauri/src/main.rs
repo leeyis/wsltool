@@ -313,9 +313,9 @@ fn is_admin() -> bool {
 /// 获取所有API配置
 #[tauri::command]
 async fn get_api_profiles() -> Result<ApiProfileConfig, String> {
-    ProfileManager::load_or_create()
-        .map(|manager| manager.get_config().clone())
-        .map_err(|e| e.to_string())
+    let manager = ProfileManager::load_or_create()
+        .map_err(|e| e.to_string())?;
+    Ok(manager.get_config().clone())
 }
 
 /// 保存API配置（新增或更新）
