@@ -9,6 +9,7 @@ use wsl_config::{WslConfigManager, ConfigVerification};
 
 use serde::{Deserialize, Serialize};
 use std::process::Command;
+use uuid::Uuid;
 
 #[cfg(target_os = "windows")]
 use std::os::windows::process::CommandExt;
@@ -308,6 +309,73 @@ fn is_admin() -> bool {
     }
 }
 
+/// 获取所有API配置
+#[tauri::command]
+async fn get_api_profiles() -> Result<ApiProfileConfig, String> {
+    ProfileManager::load_or_create()
+        .map(|manager| manager.get_config().clone())
+        .map_err(|e| e.to_string())
+}
+
+/// 保存API配置（新增或更新）
+#[tauri::command]
+async fn save_api_profile(profile: ApiProfile) -> Result<String, String> {
+    let mut manager = ProfileManager::load_or_create()
+        .map_err(|e| e.to_string())?;
+
+    // 检查是新增还是更新
+    if manager.get_config().profiles.iter().any(|p| p.id == profile.id) {
+        // 更新现有配置
+        manager.update_profile(profile.id, profile.name, profile.base_url, profile.auth_token)
+            .map_err(|e| e.to_string())?;
+        Ok(profile.id.to_string())
+    } else {
+        // 添加新配置
+        manager.add_profile(profile.name, profile.base_url, profile.auth_token)
+            .map(|id| id.to_string())
+            .map_err(|e| e.to_string())
+    }
+}
+
+/// 删除API配置
+#[tauri::command]
+async fn delete_api_profile(id: String) -> Result<(), String> {
+    let mut manager = ProfileManager::load_or_create()
+        .map_err(|e| e.to_string())?;
+
+    let uuid = Uuid::parse_str(&id)
+        .map_err(|e| format!("无效的UUID: {}", e))?;
+
+    manager.delete_profile(uuid)
+        .map_err(|e| e.to_string())
+}
+
+/// 激活API配置
+#[tauri::command]
+async fn activate_api_profile(id: String, distro: String) -> Result<String, String> {
+    let mut manager = ProfileManager::load_or_create()
+        .map_err(|e| e.to_string())?;
+
+    let uuid = Uuid::parse_str(&id)
+        .map_err(|e| format!("无效的UUID: {}", e))?;
+
+    // 获取配置
+    let profile = manager.activate_profile(uuid)
+        .map_err(|e| e.to_string())?
+        .clone();
+
+    // 同步到WSL
+    WslConfigManager::activate_profile(&distro, &profile)
+        .map_err(|e| e.to_string())
+}
+
+/// 验证API配置
+#[tauri::command]
+async fn verify_api_config(distro: String, profile: ApiProfile) -> Result<ConfigVerification, String> {
+    WslConfigManager::verify_config(&distro, &profile)
+        .map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
@@ -319,6 +387,12 @@ fn main() {
             delete_port_rule,
             clear_all_rules,
             is_admin,
+            // API配置管理命令
+            get_api_profiles,
+            save_api_profile,
+            delete_api_profile,
+            activate_api_profile,
+            verify_api_config,
         ])
         .run(tauri::generate_context!())
         .expect("运行 Tauri 应用时出错");
