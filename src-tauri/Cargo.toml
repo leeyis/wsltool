@@ -1,7 +1,7 @@
 [package]
-name = "wslproxy"
+name = "wsltool"
 version = "0.1.0"
-description = "WSL端口映射管理工具"
+description = "WSL综合管理工具 - 端口映射、Claude Code配置、HTTP代理"
 authors = ["you"]
 edition = "2021"
 
@@ -14,6 +14,9 @@ tauri-plugin-shell = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 anyhow = "1"
+uuid = { version = "1.0", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "5.0"
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

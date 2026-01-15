@@ -262,3 +262,44 @@ function updateStatus(message, type = 'info') {
                              type === 'success' ? 'var(--success-color)' :
                              'var(--secondary-color)';
 }
+
+// ===== Tab切换功能 =====
+let apiConfigInitialized = false;
+
+function setupTabSwitching() {
+    const tabButtons = document.querySelectorAll('.tab-btn');
+
+    tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tabName = btn.getAttribute('data-tab');
+
+            // 切换tab按钮状态
+            tabButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            // 切换tab内容
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+
+            const targetTab = document.getElementById(`${tabName}-tab`);
+            if (targetTab) {
+                targetTab.classList.add('active');
+
+                // 如果切换到API配置tab，初始化数据
+                if (tabName === 'api-config' && !apiConfigInitialized) {
+                    console.log('初始化API配置tab');
+                    if (typeof initApiConfigTab === 'function') {
+                        initApiConfigTab();
+                        apiConfigInitialized = true;
+                    }
+                }
+            }
+        });
+    });
+}
+
+// 在DOM加载完成后设置tab切换
+document.addEventListener('DOMContentLoaded', () => {
+    setupTabSwitching();
+});
