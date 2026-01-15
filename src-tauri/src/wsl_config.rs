@@ -10,14 +10,14 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 pub struct WslConfigManager;
 
 impl WslConfigManager {
-    /// 将配置写入WSL的 ~/.wslproxy_config 文件
+    /// 将配置写入WSL的 ~/.wsltool_config 文件
     pub fn write_config(distro: &str, profile: &ApiProfile) -> Result<()> {
         // 使用heredoc语法，避免转义问题
         // 注意：heredoc使用单引号EOF，内容会被当作字面量，不会进行bash变量替换
 
         // 基础配置
         let mut config_content = format!(
-            "# WSLProxy API Configuration - DO NOT EDIT MANUALLY\n\
+            "# WSLtool API Configuration - DO NOT EDIT MANUALLY\n\
             export ANTHROPIC_BASE_URL=\"{}\"\n\
             export ANTHROPIC_AUTH_TOKEN=\"{}\"",
             profile.base_url, profile.auth_token
@@ -29,8 +29,8 @@ impl WslConfigManager {
         }
 
         let command = format!(
-            "cat > ~/.wslproxy_config << 'EOF'\n{}\nEOF\n\
-            chmod 600 ~/.wslproxy_config",
+            "cat > ~/.wsltool_config << 'EOF'\n{}\nEOF\n\
+            chmod 600 ~/.wsltool_config",
             config_content
         );
 
@@ -41,7 +41,7 @@ impl WslConfigManager {
     /// 确保bashrc中包含source语句
     pub fn ensure_source_in_bashrc(distro: &str) -> Result<bool> {
         // 检查是否已存在source语句
-        let check_command = "grep -q 'WSLProxy Configuration Block' ~/.bashrc 2>/dev/null && echo 'exists' || echo 'not_exists'";
+        let check_command = "grep -q 'WSLtool Configuration Block' ~/.bashrc 2>/dev/null && echo 'exists' || echo 'not_exists'";
         let output = Self::execute_wsl_command(distro, check_command)?;
 
         if output.trim() == "exists" {
@@ -50,46 +50,46 @@ impl WslConfigManager {
 
         // 添加智能source语句（包含自动重载和便捷命令）
         let source_block = r#"
-# WSLProxy Configuration Block - START
+# WSLtool Configuration Block - START
 # 保存配置文件的修改时间，用于检测变化
-WSLPROXY_CONFIG_FILE="$HOME/.wslproxy_config"
-WSLPROXY_CONFIG_MTIME=""
+WSLTOOL_CONFIG_FILE="$HOME/.wsltool_config"
+WSLTOOL_CONFIG_MTIME=""
 
 # 重新加载配置的函数
-reload-wslproxy-config() {
-    if [ -f "$WSLPROXY_CONFIG_FILE" ]; then
-        source "$WSLPROXY_CONFIG_FILE"
-        export WSLPROXY_CONFIG_MTIME=$(stat -c %Y "$WSLPROXY_CONFIG_FILE" 2>/dev/null || stat -f %m "$WSLPROXY_CONFIG_FILE" 2>/dev/null || echo "0")
-        echo "✓ Claude Code 配置已重新加载"
+reload-wsltool-config() {
+    if [ -f "$WSLTOOL_CONFIG_FILE" ]; then
+        source "$WSLTOOL_CONFIG_FILE"
+        export WSLTOOL_CONFIG_MTIME=$(stat -c %Y "$WSLTOOL_CONFIG_FILE" 2>/dev/null || stat -f %m "$WSLTOOL_CONFIG_FILE" 2>/dev/null || echo "0")
+        echo "✓ WSLtool 配置已重新加载"
     else
-        echo "✗ 配置文件不存在: $WSLPROXY_CONFIG_FILE" >&2
+        echo "✗ 配置文件不存在: $WSLTOOL_CONFIG_FILE" >&2
     fi
 }
 
 # 首次加载配置
-if [ -f "$WSLPROXY_CONFIG_FILE" ]; then
-    source "$WSLPROXY_CONFIG_FILE"
-    export WSLPROXY_CONFIG_MTIME=$(stat -c %Y "$WSLPROXY_CONFIG_FILE" 2>/dev/null || stat -f %m "$WSLPROXY_CONFIG_FILE" 2>/dev/null || echo "0")
+if [ -f "$WSLTOOL_CONFIG_FILE" ]; then
+    source "$WSLTOOL_CONFIG_FILE"
+    export WSLTOOL_CONFIG_MTIME=$(stat -c %Y "$WSLTOOL_CONFIG_FILE" 2>/dev/null || stat -f %m "$WSLTOOL_CONFIG_FILE" 2>/dev/null || echo "0")
 fi
 
 # 在每次显示提示符时检查配置文件是否变化
 # 如果变化了，自动重新加载
-precmd_wslproxy() {
-    if [ -f "$WSLPROXY_CONFIG_FILE" ]; then
-        local current_mtime=$(stat -c %Y "$WSLPROXY_CONFIG_FILE" 2>/dev/null || stat -f %m "$WSLPROXY_CONFIG_FILE" 2>/dev/null || echo "0")
-        if [ "$current_mtime" != "$WSLPROXY_CONFIG_MTIME" ]; then
-            reload-wslproxy-config
+precmd_wsltool() {
+    if [ -f "$WSLTOOL_CONFIG_FILE" ]; then
+        local current_mtime=$(stat -c %Y "$WSLTOOL_CONFIG_FILE" 2>/dev/null || stat -f %m "$WSLTOOL_CONFIG_FILE" 2>/dev/null || echo "0")
+        if [ "$current_mtime" != "$WSLTOOL_CONFIG_MTIME" ]; then
+            reload-wsltool-config
         fi
     fi
 }
 
 # 根据不同的shell使用不同的钩子
 if [ -n "$BASH_VERSION" ]; then
-    PROMPT_COMMAND="precmd_wslproxy;$PROMPT_COMMAND"
+    PROMPT_COMMAND="precmd_wsltool;$PROMPT_COMMAND"
 elif [ -n "$ZSH_VERSION" ]; then
-    precmd_functions+=(precmd_wslproxy)
+    precmd_functions+=(precmd_wsltool)
 fi
-# WSLProxy Configuration Block - END
+# WSLtool Configuration Block - END
 "#;
 
         let add_command = format!("cat >> ~/.bashrc << 'EOF'\n{}\nEOF", source_block);
@@ -117,7 +117,7 @@ fi
     /// 验证配置是否在WSL中生效
     pub fn verify_config(distro: &str, profile: &ApiProfile) -> Result<ConfigVerification> {
         // 直接读取配置文件，而不是检查环境变量（环境变量需要重新打开终端才生效）
-        let read_cmd = "cat ~/.wslproxy_config 2>/dev/null || echo ''";
+        let read_cmd = "cat ~/.wsltool_config 2>/dev/null || echo ''";
         let config_content = Self::execute_wsl_command(distro, read_cmd)?;
 
         // 从配置文件中提取 ANTHROPIC_BASE_URL

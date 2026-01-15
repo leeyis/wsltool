@@ -14,7 +14,7 @@ impl ProfileManager {
     pub fn load_or_create() -> Result<Self> {
         let config_dir = dirs::config_dir()
             .context("无法获取配置目录")?
-            .join("wslproxy");
+            .join("wsltool");
 
         // 确保配置目录存在
         fs::create_dir_all(&config_dir)

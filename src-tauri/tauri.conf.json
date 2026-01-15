@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "WSLProxy",
+  "productName": "WSLtool",
   "version": "0.1.0",
-  "identifier": "com.wslproxy.wslproxy",
+  "identifier": "com.wsltool.wsltool",
   "build": {
     "frontendDist": "../ui"
   },
@@ -31,7 +31,7 @@
     },
     "windows": [
       {
-        "title": "WSLProxy - WSL端口映射管理",
+        "title": "WSLtool - WSL综合管理工具",
         "width": 900,
         "height": 700,
         "resizable": true,
