@@ -3,7 +3,9 @@
 
 mod api_profile;
 mod profile_manager;
+mod wsl_config;
 use api_profile::{ApiProfile, ApiProfileConfig};
+use wsl_config::{WslConfigManager, ConfigVerification};
 
 use serde::{Deserialize, Serialize};
 use std::process::Command;
