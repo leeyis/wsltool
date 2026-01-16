@@ -30,6 +30,14 @@
                 </svg>
                 Claude Code管理
             </button>
+            <button class="tab-btn" data-tab="http-proxy">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M2 12h20"></path>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+                HTTP代理
+            </button>
         </nav>
 
         <!-- 管理员权限提示 -->
@@ -188,6 +196,71 @@
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- Tab 3: HTTP代理 -->
+        <div class="tab-content" id="http-proxy-tab">
+            <!-- WSL发行版选择 -->
+            <section class="section">
+                <h2>WSL发行版选择</h2>
+                <div class="form-group">
+                    <label for="proxyDistroSelect">选择发行版：</label>
+                    <select id="proxyDistroSelect">
+                        <option value="">加载中...</option>
+                    </select>
+                </div>
+            </section>
+
+            <!-- 代理配置 -->
+            <section class="section">
+                <h2>代理配置</h2>
+                <div class="proxy-form">
+                    <div class="form-group">
+                        <label for="httpProxy">HTTP代理：</label>
+                        <input type="text" id="httpProxy" placeholder="http://127.0.0.1:7890">
+                    </div>
+                    <div class="form-group">
+                        <label for="httpsProxy">HTTPS代理：</label>
+                        <input type="text" id="httpsProxy" placeholder="http://127.0.0.1:7890">
+                    </div>
+                    <div class="form-group">
+                        <label for="shellFile">配置文件：</label>
+                        <select id="shellFile">
+                            <option value=".bashrc">~/.bashrc</option>
+                            <option value=".profile">~/.profile</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-hint">
+                    提示：配置后需要重启终端或执行 source ~/.bashrc 使配置生效
+                </div>
+            </section>
+
+            <!-- 当前配置 -->
+            <section class="section">
+                <div class="section-header">
+                    <h2>当前配置</h2>
+                    <button id="refreshProxy" class="btn btn-secondary">刷新</button>
+                </div>
+                <div id="currentProxyConfig" class="config-display">
+                    <div class="config-item">
+                        <span class="label">HTTP代理：</span>
+                        <span id="currentHttpProxy" class="value empty">未配置</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="label">HTTPS代理：</span>
+                        <span id="currentHttpsProxy" class="value empty">未配置</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 操作按钮 -->
+            <section class="section">
+                <div class="action-buttons">
+                    <button id="applyProxy" class="btn btn-primary">应用代理</button>
+                    <button id="removeProxy" class="btn btn-danger">移除代理</button>
+                </div>
+            </section>
         </div>
 
         <!-- 状态栏 -->
