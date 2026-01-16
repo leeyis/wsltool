@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 // ==================== 标签页管理 ====================
 
 function initTabs() {
-    const tabButtons = document.querySelectorAll('.tab-button');
+    const tabButtons = document.querySelectorAll('.tab-btn');
 
     tabButtons.forEach(btn => {
         btn.addEventListener('click', () => {
@@ -56,12 +56,12 @@ function switchTab(tabId) {
     document.querySelectorAll('.tab-content').forEach(content => {
         content.classList.remove('active');
     });
-    document.querySelectorAll('.tab-button').forEach(btn => {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('active');
     });
 
     // 显示选中的tab
-    const tabContent = document.getElementById(tabId);
+    const tabContent = document.getElementById(tabId + '-tab');
     const tabButton = document.querySelector(`[data-tab="${tabId}"]`);
 
     if (tabContent) {

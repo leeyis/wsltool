@@ -3,30 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WSLProxy - WSL端口映射管理</title>
+    <title>WSLtool - WSL综合管理工具</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
     <div class="container">
         <!-- 头部 -->
         <header class="header">
-            <h1>🚀 WSLProxy</h1>
-            <p class="subtitle">WSL 端口映射与代理管理工具</p>
+            <h1>🚀 WSLtool</h1>
+            <p class="subtitle">WSL 综合管理工具 - 端口映射 | Claude Code | HTTP代理</p>
         </header>
+
+        <!-- Tab导航 -->
+        <nav class="tab-nav">
+            <button class="tab-btn active" data-tab="port-forwarding">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+                </svg>
+                端口转发
+            </button>
+            <button class="tab-btn" data-tab="http-proxy">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M2 12h20"></path>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+                HTTP代理
+            </button>
+        </nav>
 
         <!-- 管理员权限提示 -->
         <div id="adminWarning" class="warning" style="display: none;">
             ⚠️ 需要管理员权限才能管理端口转发规则，请以管理员身份运行本程序
         </div>
 
-        <!-- 标签页导航 -->
-        <div class="tabs-nav">
-            <button class="tab-button active" data-tab="port-forwarding">端口转发</button>
-            <button class="tab-button" data-tab="http-proxy">HTTP代理</button>
-        </div>
-
-        <!-- 端口转发内容区 -->
-        <div class="tab-content active" id="port-forwarding">
+        <!-- Tab 1: 端口转发 -->
+        <div class="tab-content active" id="port-forwarding-tab">
             <!-- WSL 信息区 -->
             <section class="section">
                 <h2>WSL 信息</h2>
@@ -98,8 +110,8 @@
             </section>
         </div>
 
-        <!-- HTTP代理内容区 -->
-        <div class="tab-content" id="http-proxy">
+        <!-- Tab 2: HTTP代理 -->
+        <div class="tab-content" id="http-proxy-tab">
             <!-- WSL发行版选择 -->
             <section class="section">
                 <h2>WSL发行版选择</h2>
